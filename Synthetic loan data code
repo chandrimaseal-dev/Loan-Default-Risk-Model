@@ -1,0 +1,200 @@
+# %%
+pip install scikit-learn
+
+# %%
+pip install numpy
+
+# %%
+pip install pandas
+
+# %%
+import numpy as np
+import pandas as pd
+
+np.random.seed(42)
+n = 10000  # number of borrowers
+
+data = pd.DataFrame({
+    "age": np.random.randint(21, 66, n),
+    "income": np.random.normal(8_00_000, 3_00_000, n).clip(2_00_000, 40_00_000),
+    "loan_amount": np.random.normal(6_00_000, 4_00_000, n).clip(50_000, 25_00_000),
+    "employment_years": np.random.randint(0, 41, n),
+    "credit_score": np.random.normal(650, 100, n).clip(300, 850),
+    "loan_term": np.random.choice([12, 24, 36, 48, 60], n),
+})
+
+data["dti"] = data["loan_amount"] / data["income"]
+data["dti"] = data["dti"].clip(0.05, 0.60)
+
+
+# %%
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+
+X = data.drop("default", axis=1)
+y = data["default"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.3, random_state=42
+)
+
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train, y_train)
+
+
+# %%
+print(data.columns)
+
+# %%
+risk_score = (
+    0.4 * (1 - data["credit_score"] / 850) +
+    0.4 * data["dti"] +
+    0.2 * (1 - data["employment_years"] / 40)
+)
+
+
+# %%
+data["default"] = (risk_score > risk_score.median()).astype(int)
+
+
+# %%
+X = data.drop("default", axis=1)
+y = data["default"]
+
+
+# %%
+max_employment = data["age"] - 18
+max_employment = max_employment.clip(lower=0)
+
+
+# %%
+data["employment_years"] = np.minimum(
+    data["employment_years"],
+    max_employment
+)
+
+
+# %%
+(data["employment_years"] > (data["age"] - 18)).sum()
+
+
+# %%
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+
+X = data.drop("default", axis=1)
+y = data["default"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.3, random_state=42
+)
+
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train, y_train)
+
+
+# %%
+pd_score = model.predict_proba(X_test)[:, 1]
+
+
+# %%
+final_df.to_csv("loan_risk_dashboard_data.csv", index=False)
+
+
+# %%
+approved = pd_score < 0.35
+
+# %%
+final_df = data.copy()
+
+final_df["PD"] = model.predict_proba(scaler.transform(
+    data.drop("default", axis=1)
+))[:, 1]
+
+final_df["approved"] = (final_df["PD"] < 0.35).astype(int)
+
+
+# %%
+final_df.to_csv("loan_risk_dashboard_data.csv", index=False)
+
+
+# %%
+print(final_df.columns)
+
+
+# %%
+print(data.columns)
+
+
+# %%
+risk_score = (
+    0.4 * (1 - data["credit_score"]/850) +
+    0.4 * data["dti"] +
+    0.2 * (1 - data["employment_years"]/40)
+)
+
+data["default"] = (risk_score > risk_score.median()).astype(int)
+
+
+# %%
+print(data.columns)
+
+
+# %%
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+
+# Features & target
+X = data.drop("default", axis=1)
+y = data["default"]
+
+# Scale
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+# Train model
+model = LogisticRegression(max_iter=1000)
+model.fit(X_scaled, y)
+
+# Generate PD
+final_df = data.copy()
+final_df["PD"] = model.predict_proba(X_scaled)[:,1]
+
+# Approval rule
+final_df["approved"] = (final_df["PD"] < 0.35).astype(int)
+
+# Export
+final_df.to_csv("loan_risk_dashboard_data.csv", index=False)
+
+print("Done ✅")
+
+
+# %%
+X_all = data.drop("default", axis=1)
+
+X_all_scaled = scaler.transform(X_all)
+
+final_df = data.copy()
+
+final_df["PD"] = model.predict_proba(X_all_scaled)[:,1]
+
+
+# %%
+final_df["approved"] = (final_df["PD"] < 0.35).astype(int)
+
+
+# %%
+final_df.to_csv("loan_risk_dashboard_data.csv", index=False)
+
+
+
